@@ -66,7 +66,22 @@ jobs:
       - name: Compile ARM64 runtime and verify configuration
         run: |
           set -euo pipefail
+          export TERM=xterm
+          source "$RUNNER_TEMP/kconf/bin/activate"
+          export PYTHONPATH="$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')${PYTHONPATH:+:$PYTHONPATH}"
+          python3 -c 'import sys,kconfiglib; print(sys.executable,kconfiglib.__file__)'
+          /usr/bin/python3 -c 'import sys,kconfiglib; print(sys.executable,kconfiglib.__file__)'
           cd src
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('vendor/kshim/tools/build_runtime.py')
+          text=p.read_text()
+          marker='["cmake", "-S", root,'
+          if text.count(marker)!=1: raise RuntimeError('Unexpected CMake entry')
+          import sys
+          arg='-DPython3_EXECUTABLE='+sys.executable
+          p.write_text(text.replace(marker, f'["cmake", {arg!r}, "-S", root,'))
+          PY
           if ! JOBS=4 bash scripts/build_runtime.sh config/sheng_defconfig out/runtime; then
             for log in out/runtime/*.log; do if test -f "$log"; then tail -n 90 "$log"; fi; done
             exit 1
