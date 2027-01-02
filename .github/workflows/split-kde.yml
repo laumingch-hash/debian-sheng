@@ -1,0 +1,203 @@
+name: Split KDE RootFS
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: 'KDE rootfs artifact ID (default: Build #2)'
+        required: true
+        type: string
+        default: '18447135738'
+permissions:
+  actions: read
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and verify original GitHub archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          [[ "$ID" =~ ^[0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions/artifacts/$ID"
+          gh api "$api" > meta.json
+          jq -e '.expired == false and .name == "rootfs-trixie-KDE Plasma-linux" and .size_in_bytes < 8589934592' meta.json
+          digest=$(jq -r '.digest' meta.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh api "$api/zip" > original.zip
+          echo "${digest#sha256:}  original.zip" | sha256sum -c -
+      - name: Split the original ZIP without repacking the image
+        id: parts
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          meta=json.load(open('meta.json'))
+          size=os.stat('original.zip').st_size
+          assert size==meta['size_in_bytes']
+          block=max(200*1024*1024,(size+17)//18)
+          items=[]
+          with open('original.zip','rb') as src:
+              while chunk:=src.read(block):
+                  name='KDE-%s-%03d.part'%(meta['id'],len(items)+1)
+                  pathlib.Path(name).write_bytes(chunk)
+                  items.append([name,len(chunk),hashlib.sha256(chunk).hexdigest()])
+          assert 1<=len(items)<=18
+          with open('KDE-manifest.json','w') as f:
+              json.dump(dict(id=meta['id'],size=size,sha256=meta['digest'][7:],parts=items),f,indent=2)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('count='+str(len(items)),file=f)
+              for i,(name,_,_) in enumerate(items,1): print('p%d=%s'%(i,name),file=f)
+          PY
+      - name: Upload manifest
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: KDE-manifest.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 001
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 1 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p1 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 002
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 2 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p2 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 003
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 3 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p3 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 004
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 4 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p4 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 005
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 5 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p5 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 006
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 6 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p6 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 007
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 7 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p7 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 008
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 8 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p8 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 009
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 9 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p9 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 010
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 10 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p10 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 011
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 11 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p11 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 012
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 12 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p12 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 013
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 13 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p13 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 014
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 14 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p14 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 015
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 15 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p15 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 016
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 16 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p16 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 017
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 17 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p17 }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload part 018
+        if: ${{ fromJSON(steps.parts.outputs.count) >= 18 }}
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.parts.outputs.p18 }}
+          if-no-files-found: error
+          retention-days: 7
